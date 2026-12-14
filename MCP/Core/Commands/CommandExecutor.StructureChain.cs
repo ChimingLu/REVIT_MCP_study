@@ -647,7 +647,15 @@ namespace RevitMCP.Core
                             try
                             {
                                 var curveLoops = loops.Select(ToCurveLoop).ToList();
+#if REVIT2022_OR_GREATER
                                 var floor = Floor.Create(doc, curveLoops, floorType.Id, level.Id);
+#else
+                                if (curveLoops.Count != 1)
+                                    throw new NotSupportedException("Revit 2020/2021 只能建立無開口的單一外框樓板");
+                                var profile = new CurveArray();
+                                foreach (Curve c in curveLoops[0]) profile.Append(c);
+                                var floor = doc.Create.NewFloor(profile, (FloorType)floorType, level, false);
+#endif
                                 floor.get_Parameter(BuiltInParameter.FLOOR_HEIGHTABOVELEVEL_PARAM)?.Set(0.0);
                                 st.Commit();
                                 row["FloorId"] = floor.Id.GetIdValue();

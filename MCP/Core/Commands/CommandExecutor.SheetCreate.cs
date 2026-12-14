@@ -335,8 +335,12 @@ namespace RevitMCP.Core
                         bool similar = bw > 1e-9 && bh > 1e-9 && Math.Abs(aw / bw - 1) <= 0.05 && Math.Abs(ah / bh - 1) <= 0.05;
                         if (similar)
                         {
+#if REVIT2022_OR_GREATER
                             try { vp.LabelOffset = i.Like.LabelOffset; }
                             catch (Exception ex) { warnings.Add($"{i.View.Name} 標題位置: {ex.Message}"); }
+#else
+                            warnings.Add($"{i.View.Name} 標題位置: Revit 2020/2021 無法設定視埠標題位移");
+#endif
                         }
                         else
                         {
@@ -408,7 +412,11 @@ namespace RevitMCP.Core
                     box = Ol(vp.GetBoxOutline()),
                     hasTitle = has,
                     title = has ? Ol(lo) : null,
-                    labelLineLengthMm = Math.Round(vp.LabelLineLength * AnnFt, 2),
+#if REVIT2022_OR_GREATER
+                    labelLineLengthMm = (double?)Math.Round(vp.LabelLineLength * AnnFt, 2),
+#else
+                    labelLineLengthMm = (double?)null,
+#endif
                     note = has ? null : "這個視埠沒有可回報的標題（視埠類型可能設為不顯示標題）",
                 };
             }
@@ -425,7 +433,11 @@ namespace RevitMCP.Core
             using (Transaction tx = TransactionHelper.Begin(doc, "移動視埠標題"))
             {
                 tx.Start();
+#if REVIT2022_OR_GREATER
                 vp.LabelOffset = vp.LabelOffset + delta;
+#else
+                throw new NotSupportedException("Revit 2020/2021 無法移動視埠標題（需要 Revit 2022 以上）");
+#endif
                 TransactionHelper.CommitOrThrow(tx);
             }
             return new { viewportId = AnnId(vp.Id), viewName = doc.GetElement(vp.ViewId)?.Name, before, after = Snapshot() };

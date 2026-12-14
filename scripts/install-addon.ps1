@@ -18,7 +18,7 @@
 param(
     # R1：明確指定目標 Revit 版本。未指定且偵測到多版本時，互動模式會詢問、
     # 非互動模式直接失敗——絕不擅自挑一個（舊版取「最高版本」，會把建構丟到別條作業線的 Revit）。
-    [ValidateSet('2022', '2023', '2024', '2025', '2026', '2027')]
+    [ValidateSet('2020', '2021', '2022', '2023', '2024', '2025', '2026', '2027')]
     [string]$Version,
 
     # R1：對所有「已安裝 Revit 且已有對應建構產物」的版本逐一部署。
@@ -186,6 +186,8 @@ Write-Host ""
 # 統一建構：所有版本共用 MCP\RevitMCP.csproj + MCP\RevitMCP.addin。
 # ⚠️ 禁止新增 RevitMCP.2024.csproj / RevitMCP.2024.addin 等版本特定檔案。
 $versionConfigMap = [ordered]@{
+    "2020" = "Release.R22"
+    "2021" = "Release.R22"
     "2022" = "Release.R22"
     "2023" = "Release.R23"
     "2024" = "Release.R24"
@@ -195,7 +197,7 @@ $versionConfigMap = [ordered]@{
 }
 
 # R3 防呆用：兩代 runtime 的相依組成不同。
-# .NET Framework 4.8（R22-R24）需要 5 個相容 shim；.NET 8（R25-R26）由 runtime 內建，不應出現。
+# .NET Framework 4.8（R20-R24）需要 5 個相容 shim；.NET 8（R25-R27）由 runtime 內建，不應出現。
 # 這是判斷「建構產物是否為該世代」最直接的特徵 —— 錯代部署在複製階段完全沒有徵兆，
 # 只會在 Revit 載入或呼叫時才爆（RevitCompatibility.cs 的 IdType 在 Int32/Int64 間分歧）。
 $netFxShims = @(
@@ -205,7 +207,7 @@ $netFxShims = @(
     'System.Numerics.Vectors.dll',
     'System.Runtime.CompilerServices.Unsafe.dll'
 )
-$netFxVersions = @('2022', '2023', '2024')
+$netFxVersions = @('2020', '2021', '2022', '2023', '2024')
 
 # Add-ins 根目錄（-AddinsRoot 可覆寫，供測試用暫存 fixture）
 $addinsBase = if ([string]::IsNullOrWhiteSpace($AddinsRoot)) {
@@ -234,7 +236,7 @@ Write-Host ""
 if ($foundVersions.Count -eq 0) {
     Write-Host "[錯誤] 沒有找到已安裝的 Revit" -ForegroundColor Red
     Write-Host "   檢查的路徑：$addinsBase\<year>" -ForegroundColor Yellow
-    Write-Host "   支援的版本：2022、2023、2024、2025、2026、2027" -ForegroundColor Yellow
+    Write-Host "   支援的版本：2020、2021、2022、2023、2024、2025、2026、2027" -ForegroundColor Yellow
     Wait-ForExit 1
 }
 
@@ -311,6 +313,11 @@ function Install-ToVersion {
         return [pscustomobject]@{ Version = $RevitYear; Status = 'SKIP'; Reason = 'no build output' }
     }
     $srcDlls = @(Get-ChildItem -Path $srcDir -Filter '*.dll' -File -ErrorAction SilentlyContinue)
+    $runtimeSrcDir = Join-Path $srcDir 'runtime'
+    $runtimeDlls = @()
+    if (Test-Path $runtimeSrcDir) {
+        $runtimeDlls = @(Get-ChildItem -Path $runtimeSrcDir -Filter '*.dll' -File -ErrorAction SilentlyContinue)
+    }
     if ($srcDlls.Count -eq 0) {
         Write-Host "  [略過] $srcDir 內沒有任何 DLL" -ForegroundColor Yellow
         return [pscustomobject]@{ Version = $RevitYear; Status = 'SKIP'; Reason = 'build output empty' }
@@ -335,8 +342,13 @@ function Install-ToVersion {
     }
     if ((-not $expectFx) -and $hasShims -gt 0) {
         Write-Host "  [中止] Revit $RevitYear 屬現代 .NET 世代，不應含相容 shim，實際 $hasShims 個" -ForegroundColor Red
-        Write-Host "         $srcDir 看起來是 .NET Framework 4.8（R22-R24）的產物" -ForegroundColor Yellow
+        Write-Host "         $srcDir 看起來是 .NET Framework 4.8（R20-R24）的產物" -ForegroundColor Yellow
         return [pscustomobject]@{ Version = $RevitYear; Status = 'FAIL'; Reason = 'generation mismatch (expected modern .NET, got .NET Framework layout)' }
+    }
+    if ($runtimeDlls.Count -eq 0) {
+        Write-Host "  [中止] Revit $RevitYear 建構產物缺少 runtime 子目錄 DLL（熱重載 CoreRuntime）" -ForegroundColor Red
+        Write-Host "         需要 runtime\RevitMCP.CoreRuntime.dll；請重新建構：dotnet build -c $BuildConfig MCP\RevitMCP.csproj" -ForegroundColor Yellow
+        return [pscustomobject]@{ Version = $RevitYear; Status = 'FAIL'; Reason = 'runtime dll missing (hot-reload CoreRuntime)' }
     }
     $genName = if ($expectFx) { '.NET Framework 4.8' } elseif ($RevitYear -eq '2027') { '.NET 10' } else { '.NET 8' }
     Write-Host "  世代檢查通過（$genName，$($srcDlls.Count) 個 DLL）" -ForegroundColor Green
@@ -376,6 +388,7 @@ function Install-ToVersion {
     # 舊版只複製 RevitMCP.dll + Newtonsoft.Json.dll，其餘相依從不複製。
     # 實測後果：Revit 2026 長期缺 6 個相依，Excel 類工具必然 runtime 拋 FileNotFoundException。
     $copied = 0
+    $copiedRuntime = 0
     foreach ($f in $srcDlls) {
         try {
             Copy-Item -Path $f.FullName -Destination (Join-Path $dllDestDir $f.Name) -Force -ErrorAction Stop
@@ -387,6 +400,27 @@ function Install-ToVersion {
             return [pscustomobject]@{ Version = $RevitYear; Status = 'FAIL'; Reason = "copy failed: $($f.Name)" }
         }
     }
+    if ($runtimeDlls.Count -gt 0) {
+        $runtimeDestDir = Join-Path $dllDestDir 'runtime'
+        if (-not (Test-Path $runtimeDestDir)) {
+            try { New-Item -ItemType Directory -Path $runtimeDestDir -Force | Out-Null }
+            catch {
+                Write-Host "  [失敗] 無法建立 $runtimeDestDir -- $_" -ForegroundColor Red
+                return [pscustomobject]@{ Version = $RevitYear; Status = 'FAIL'; Reason = 'runtime destination create failed' }
+            }
+        }
+        foreach ($f in $runtimeDlls) {
+            try {
+                Copy-Item -Path $f.FullName -Destination (Join-Path $runtimeDestDir $f.Name) -Force -ErrorAction Stop
+                $copiedRuntime++
+            }
+            catch {
+                Write-Host "  [失敗] 無法複製 runtime\\$($f.Name) -- $_" -ForegroundColor Red
+                Write-Host "         常見原因：Revit 正在執行中（DLL 被鎖住），請關閉 Revit 後重試" -ForegroundColor Yellow
+                return [pscustomobject]@{ Version = $RevitYear; Status = 'FAIL'; Reason = "copy failed: runtime\\$($f.Name)" }
+            }
+        }
+    }
     try {
         Copy-Item -Path $sourceAddin -Destination (Join-Path $addonPath 'RevitMCP.addin') -Force -ErrorAction Stop
     }
@@ -394,7 +428,12 @@ function Install-ToVersion {
         Write-Host "  [失敗] 無法複製 RevitMCP.addin -- $_" -ForegroundColor Red
         return [pscustomobject]@{ Version = $RevitYear; Status = 'FAIL'; Reason = 'addin copy failed' }
     }
-    Write-Host "  已複製 $copied 個 DLL + RevitMCP.addin" -ForegroundColor Green
+    if ($copiedRuntime -gt 0) {
+        Write-Host "  已複製 $copied 個 DLL + runtime $copiedRuntime 個 DLL + RevitMCP.addin" -ForegroundColor Green
+    }
+    else {
+        Write-Host "  已複製 $copied 個 DLL + RevitMCP.addin" -ForegroundColor Green
+    }
 
     # --- R4：部署後逐檔 SHA256 驗證 ---
     $mismatch = @()
@@ -403,6 +442,13 @@ function Install-ToVersion {
         if (-not (Test-Path $t)) { $mismatch += "$($f.Name)（缺漏）"; continue }
         if ((Get-FileHash $f.FullName -Algorithm SHA256).Hash -ne (Get-FileHash $t -Algorithm SHA256).Hash) {
             $mismatch += "$($f.Name)（雜湊不符）"
+        }
+    }
+    foreach ($f in $runtimeDlls) {
+        $t = Join-Path (Join-Path $dllDestDir 'runtime') $f.Name
+        if (-not (Test-Path $t)) { $mismatch += "runtime\$($f.Name)（缺漏）"; continue }
+        if ((Get-FileHash $f.FullName -Algorithm SHA256).Hash -ne (Get-FileHash $t -Algorithm SHA256).Hash) {
+            $mismatch += "runtime\$($f.Name)（雜湊不符）"
         }
     }
     $addinSrcHash = (Get-FileHash $sourceAddin -Algorithm SHA256).Hash

@@ -84,8 +84,8 @@ External AI clients do not need an API key inside this repository. Their account
 | Item | Requirement |
 |---|---|
 | OS | Windows 10 or later |
-| Revit | Autodesk Revit 2022, 2023, 2024, 2025, 2026, 2027 |
-| .NET | .NET Framework 4.8 for Revit 2022-2024; .NET 8 for Revit 2025-2026; .NET 10 for Revit 2027 |
+| Revit | Autodesk Revit 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027 |
+| .NET | .NET Framework 4.8 for Revit 2020-2024; .NET 8 for Revit 2025-2026; .NET 10 for Revit 2027 |
 | Node.js | LTS, preferably 20.x or later |
 
 ## One-Click Setup
@@ -136,7 +136,7 @@ Choose the configuration that matches your Revit version:
 
 ```powershell
 cd MCP
-dotnet build -c Release.R22 RevitMCP.csproj   # Revit 2022
+dotnet build -c Release.R22 RevitMCP.csproj   # Revit 2020/2021/2022 fallback
 dotnet build -c Release.R23 RevitMCP.csproj   # Revit 2023
 dotnet build -c Release.R24 RevitMCP.csproj   # Revit 2024
 dotnet build -c Release.R25 RevitMCP.csproj   # Revit 2025
@@ -169,6 +169,9 @@ Recommended:
 
 # Deploy to every installed version that has a matching build
 .\scripts\install-addon.ps1 -All
+
+# Sync current branch with origin/main, rebuild, and redeploy (recommended for this deployment branch)
+.\scripts\sync-main-and-redeploy.ps1
 ```
 
 The script copies **every DLL in the build output** (13 for R22-R24, 8 for R25-R26 — both are correct),
@@ -262,7 +265,7 @@ REVIT_MCP/
     Core/
       SocketService.cs         Revit-side WebSocket server
       ExternalEventManager.cs  UI-thread execution bridge
-      RevitCompatibility.cs    Revit 2022-2027 compatibility helpers
+      RevitCompatibility.cs    Revit 2020-2027 compatibility helpers
       CommandExecutor.cs       Main command dispatcher
       Commands/*.cs            Command modules
   MCP-Server/                  MCP Server (Node.js / TypeScript)

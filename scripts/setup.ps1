@@ -432,7 +432,7 @@ else {
 
 Write-StepHeader "選擇 Revit 版本"
 
-$supportedVersions = @("2022", "2023", "2024", "2025", "2026", "2027")
+$supportedVersions = @("2020", "2021", "2022", "2023", "2024", "2025", "2026", "2027")
 $detectedVersions = @()
 $selectedVersions = @()
 
@@ -689,6 +689,8 @@ else {
     }
     else {
         $versionConfigMap = @{
+            "2020" = "Release.R22"
+            "2021" = "Release.R22"
             "2022" = "Release.R22"
             "2023" = "Release.R23"
             "2024" = "Release.R24"

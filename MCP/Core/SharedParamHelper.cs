@@ -41,8 +41,8 @@ namespace RevitMCP.Core
                 var binding = bindingMap.get_Item(existing) as ElementBinding;
                 if (!(binding is InstanceBinding))
                     throw new Exception($"專案已有參數「{name}」，但它是類型參數；請改名或刪除後再執行（工具不會動既有參數）");
-                if (existing.GetDataType() != SpecTypeId.String.Text)
-                    throw new Exception($"專案已有參數「{name}」，但資料類型不是文字（{existing.GetDataType().TypeId}）；請改名或刪除後再執行");
+                if (!IsText(existing))
+                    throw new Exception($"專案已有參數「{name}」，但資料類型不是文字（{DataTypeName(existing)}）；請改名或刪除後再執行");
 
                 foreach (Category c in binding.Categories)
                 {
@@ -78,6 +78,14 @@ namespace RevitMCP.Core
             return p.Set(value ?? string.Empty);
         }
 
+#if REVIT2022_OR_GREATER
+        static bool IsText(Definition d) => d.GetDataType() == SpecTypeId.String.Text;
+        static string DataTypeName(Definition d) => d.GetDataType().TypeId;
+#else
+        static bool IsText(Definition d) => d.ParameterType == ParameterType.Text;
+        static string DataTypeName(Definition d) => d.ParameterType.ToString();
+#endif
+
         static ExternalDefinition GetOrCreateSharedDefinition(Autodesk.Revit.ApplicationServices.Application app, string name)
         {
             string path = SharedParamFilePath;
@@ -94,11 +102,15 @@ namespace RevitMCP.Core
 
                 if (group.Definitions.get_Item(name) is ExternalDefinition found)
                 {
-                    if (found.GetDataType() != SpecTypeId.String.Text)
+                    if (!IsText(found))
                         throw new Exception($"共用參數檔 {path} 裡的「{name}」不是文字類型；請修正該檔");
                     return found;
                 }
+#if REVIT2022_OR_GREATER
                 var opt = new ExternalDefinitionCreationOptions(name, SpecTypeId.String.Text)
+#else
+                var opt = new ExternalDefinitionCreationOptions(name, ParameterType.Text)
+#endif
                 {
                     Visible = true,
                     Description = "RevitMCP 翻模時由 DWG 標註寫入"

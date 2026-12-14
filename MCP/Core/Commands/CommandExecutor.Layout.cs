@@ -292,7 +292,9 @@ namespace RevitMCP.Core
                 doc.Regenerate();
                 foreach (var (tvp, pi) in temps)
                 {
+#if REVIT2022_OR_GREATER
                     try { tvp.LabelLineLength = 0; } catch { }
+#endif
                 }
                 doc.Regenerate();
 
@@ -315,6 +317,7 @@ namespace RevitMCP.Core
                     catch { }
                     pi.LineLenFt = lineLenFt;
                     pi.LabelDxFt = labelDxFt;
+#if REVIT2022_OR_GREATER
                     try
                     {
                         tvp.LabelLineLength = lineLenFt;
@@ -322,6 +325,7 @@ namespace RevitMCP.Core
                         tvp.LabelOffset = new XYZ(cur.X + labelDxFt, cur.Y, 0);
                     }
                     catch { }
+#endif
                 }
 
                 // (3) 標題定案後，量「視埠框 GetBoxOutline ∪ 標題框 GetLabelOutline」的聯集
@@ -566,6 +570,7 @@ namespace RevitMCP.Core
 
                             Viewport vp = Viewport.Create(doc, targetSheetId, item.ViewId, center);
                             // 沿用量測階段定案的標題線長與氣泡對齊位移 (皆為相對值，與位置無關)
+#if REVIT2022_OR_GREATER
                             try
                             {
                                 vp.LabelLineLength = item.LineLenFt;
@@ -573,6 +578,7 @@ namespace RevitMCP.Core
                                 vp.LabelOffset = new XYZ(cur.X + item.LabelDxFt, cur.Y, 0);
                             }
                             catch { /* 標題不可調則略過，不影響放置 */ }
+#endif
 
                             // 標題移動後整個框會偏移 → 記下目標中心，稍後 Regenerate 再 SetBoxCenter 校正
                             toRecenter.Add((vp, center));

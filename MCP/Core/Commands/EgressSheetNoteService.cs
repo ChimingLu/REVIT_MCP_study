@@ -4,6 +4,7 @@ using System.Linq;
 using Autodesk.Revit.DB;
 using Newtonsoft.Json.Linq;
 
+#if REVIT2022_OR_GREATER  // 舊版（Revit 2020/2021）API 缺少此功能所需成員，見 *.Legacy.cs
 namespace RevitMCP.Core
 {
     /// <summary>
@@ -1355,3 +1356,4 @@ namespace RevitMCP.Core
         }
     }
 }
+#endif

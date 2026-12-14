@@ -620,14 +620,14 @@ namespace RevitMCP.UI
                 else
                 {
                     // 若目前連線被其他客戶端佔用，主動釋放以便內建 Agent 取得連線
-                    var svc = Application.SocketService;
-                    if (svc != null && svc.IsRunning)
+                    var rt = Application.RuntimeManager;
+                    if (rt != null && rt.IsRunning)
                     {
-                        var snap = svc.GetStatusSnapshot();
-                        if (snap.locked && !string.Equals(snap.clientName, "revit-builtin-agent", StringComparison.OrdinalIgnoreCase))
+                        string holder = rt.LockedClientName;
+                        if (holder != null && !string.Equals(holder, "revit-builtin-agent", StringComparison.OrdinalIgnoreCase))
                         {
-                            svc.SwitchConnection();
-                            AddSystemNotice($"已釋放原 MCP 連線（{snap.clientName}），切換至內建 AI 助手。");
+                            rt.SwitchConnection(out _);
+                            AddSystemNotice($"已釋放原 MCP 連線（{holder}），切換至內建 AI 助手。");
                         }
                     }
                 }

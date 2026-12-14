@@ -414,7 +414,9 @@ namespace RevitMCP.Core
                     refs.Add(AnnDescribeReference(doc, r, f, dir));
 
                 bool? hasLeader = null;
+#if REVIT2021_OR_GREATER
                 try { hasLeader = dim.HasLeader; } catch { }
+#endif
 
                 dimList.Add(new
                 {
