@@ -14,6 +14,7 @@ namespace RevitMCP
 {
     public class Application : IExternalApplication
     {
+        private static SocketService _socketService;
         private static CoreRuntimeManager _runtimeManager;
         private static UIApplication _uiApp;
         private static CameraManagerPanelControl _cameraManagerPanel;
@@ -43,6 +44,7 @@ namespace RevitMCP
         private static ExternalEvent _reloadExternalEvent;
         private static ReloadCoreEventHandler _reloadEventHandler;
 
+        public static SocketService SocketService => _socketService;
         public static CoreRuntimeManager RuntimeManager => _runtimeManager;
         public static UIApplication UIApp => _uiApp;
         public static PushButton ToggleButton { get; private set; }
@@ -1122,6 +1124,23 @@ namespace RevitMCP
         /// <summary>
         /// 供內建 AI 助手呼叫：若 MCP WebSocket 服務尚未啟動且已取得 UIApplication，則靜默啟動服務。
         /// </summary>
+        private static void OnCommandReceived(object sender, Models.RevitCommandRequest request)
+        {
+            ExternalEventManager.Instance.ExecuteCommand((uiApp) =>
+            {
+                try
+                {
+                    var executor = new CommandExecutor(uiApp);
+                    var response = executor.ExecuteCommand(request);
+                    _socketService?.SendResponseAsync(response).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error($"Failed to process MCP command: {ex.Message}", ex);
+                }
+            });
+        }
+
         public static bool EnsureMcpServiceStartedSilent()
         {
             if (_socketService != null && _socketService.IsRunning)
