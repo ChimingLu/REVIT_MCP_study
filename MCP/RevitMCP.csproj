@@ -1,4 +1,4 @@
-<Project Sdk="Nice3point.Revit.Sdk/6.1.0">
+<Project Sdk="Nice3point.Revit.Sdk/6.3.2">
 
   <PropertyGroup>
     <RootNamespace>RevitMCP</RootNamespace>
@@ -33,6 +33,11 @@
   <ItemGroup>
     <Resource Include="Resources\icon-32-on.png" />
     <Resource Include="Resources\icon-32-off.png" />
+    <Resource Include="Resources\icon-32-log.png" />
+    <Resource Include="Resources\icon-32-settings.png" />
+    <Resource Include="Resources\icon-32-switch.png" />
+    <Resource Include="Resources\icon-32-camera.png" />
+    <Resource Include="Resources\icon-32-agent.png" />
   </ItemGroup>
 
   <Target Name="BuildCoreRuntime" BeforeTargets="Build" Condition="'$(Configuration)'=='Debug.R25' Or '$(Configuration)'=='Release.R25' Or '$(Configuration)'=='Debug.R26' Or '$(Configuration)'=='Release.R26' Or '$(Configuration)'=='Debug.R27' Or '$(Configuration)'=='Release.R27'">
