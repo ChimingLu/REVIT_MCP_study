@@ -689,8 +689,8 @@ else {
     }
     else {
         $versionConfigMap = @{
-            "2020" = "Release.R22"
-            "2021" = "Release.R22"
+            "2020" = "Release.R20"
+            "2021" = "Release.R21"
             "2022" = "Release.R22"
             "2023" = "Release.R23"
             "2024" = "Release.R24"

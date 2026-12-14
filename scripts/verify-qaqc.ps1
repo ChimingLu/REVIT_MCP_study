@@ -630,8 +630,8 @@ else {
     # 刻意重複定義——兩支都是獨立入口腳本，抽共用模組的 import 成本大於 5 行常值；
     # 修改任一側時必須同步另一側（雙向註解互指）。
     $versionConfigMap = @{
-        "2020" = "Release.R22"
-        "2021" = "Release.R22"
+        "2020" = "Release.R20"
+        "2021" = "Release.R21"
         "2022" = "Release.R22"
         "2023" = "Release.R23"
         "2024" = "Release.R24"

@@ -186,8 +186,8 @@ Write-Host ""
 # 統一建構：所有版本共用 MCP\RevitMCP.csproj + MCP\RevitMCP.addin。
 # ⚠️ 禁止新增 RevitMCP.2024.csproj / RevitMCP.2024.addin 等版本特定檔案。
 $versionConfigMap = [ordered]@{
-    "2020" = "Release.R22"
-    "2021" = "Release.R22"
+    "2020" = "Release.R20"
+    "2021" = "Release.R21"
     "2022" = "Release.R22"
     "2023" = "Release.R23"
     "2024" = "Release.R24"

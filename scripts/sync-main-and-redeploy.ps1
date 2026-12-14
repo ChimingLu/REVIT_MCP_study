@@ -70,10 +70,10 @@ try {
     }
 
     if (-not $SkipBuild) {
-        Write-Host "== Build RevitMCP configs (R22-R27) ==" -ForegroundColor Cyan
+        Write-Host "== Build RevitMCP configs (R20-R27) ==" -ForegroundColor Cyan
         Push-Location (Join-Path $repoRoot "MCP")
         try {
-            $configs = @("Release.R22", "Release.R23", "Release.R24", "Release.R25", "Release.R26", "Release.R27")
+            $configs = @("Release.R20", "Release.R21", "Release.R22", "Release.R23", "Release.R24", "Release.R25", "Release.R26", "Release.R27")
             foreach ($cfg in $configs) {
                 Write-Host "  - dotnet build -c $cfg RevitMCP.csproj" -ForegroundColor Gray
                 & dotnet build -c $cfg RevitMCP.csproj
