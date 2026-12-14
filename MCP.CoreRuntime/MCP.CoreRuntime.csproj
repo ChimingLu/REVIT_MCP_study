@@ -26,6 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\MCP\Agent\*.cs" LinkBase="Agent" />
     <Compile Include="..\MCP\Configuration\*.cs" LinkBase="Configuration" />
     <Compile Include="..\MCP\Core\**\*.cs" LinkBase="Core" />
     <Compile Include="..\MCP\Models\*.cs" LinkBase="Models" />
